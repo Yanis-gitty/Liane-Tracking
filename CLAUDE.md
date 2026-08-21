@@ -52,8 +52,12 @@ erreichbar), `2_Training_Log.py` (manuelle Eintraege, Kategorisierung, Einheiten
 (Readiness-Score, Fitness/Fatigue/Form, Wochenvolumen, ACWR/Monotony/Strain, TID, Zielpaces, Trends).
 
 **`src/tracking/`** — Package-Root:
-- `coros/` — `connect_client.py` (Sync via des inoffiziellen `corosexport`-Pakets, COROS hat
-  kein oeffentliches API — siehe Modul-Docstring; UNGETESTET gegen einen echten Account)
+- `coros/` — zwei unabhaengige inoffizielle Bibliotheken, COROS hat kein oeffentliches API:
+  `connect_client.py` (Aktivitaeten-Sync via `corosexport`, Import-Pfade/Signaturen gegen die
+  installierte Bibliothek verifiziert) und `wellness_client.py` (Ruhepuls/HRV/Schlaf via
+  `coros-mcp`, git-only-Dependency, ebenfalls verifizierte Signaturen). Beide Logins reichen
+  nachweislich bis zum echten COROS-Server durch (Auth-Fehler bei Falsch-Login korrekt
+  erkannt), aber der volle Datenfluss mit echten Zugangsdaten ist ungetestet.
 - `garmin/` — trotz Namens geraeteunabhaengige Speicher-/Import-Schicht (historisch benannt,
   als das Projekt nur Garmin unterstuetzte): `fit_import.py` (generischer .FIT-Parser, nutzt
   jede Uhr inkl. COROS), `store.py` (persistenter `activities`-Store inkl. HF-Samples/Laps),
@@ -125,10 +129,12 @@ User-Format `postgres.<projekt-ref>` mit Punkt).
   klassischer Laktatstufentest) abgeleitet, siehe Kommentar in `config.py`.
 - Fitness/Fatigue/Form (CTL/ATL) braucht ~42 Tage Historie zum Einschwingen; bei kurzer
   Aktivitaets-Historie unterschaetzt CTL die tatsaechliche chronische Last.
-- `coros/connect_client.py` ist UNGETESTET gegen einen echten COROS-Account (inoffizielles
-  Paket, siehe Modul-Docstring) — bei Login-/Sync-Fehlern zuerst dort nachsehen.
-- COROS liefert keine taeglichen Wellness-Metriken (RHR/Schlaf) — `daily_metrics`/
-  `daily_metrics_store` bleiben fuer diese Instanz ungenutzt, RHR/Schlaf laufen nur ueber
-  die manuellen Felder im Training Log.
+- `coros/connect_client.py` und `coros/wellness_client.py` sind gegen die installierten
+  Bibliotheken verifiziert (Import-Pfade/Signaturen per `inspect`, Login erreicht nachweislich
+  den echten COROS-Server), aber UNGETESTET mit echten Zugangsdaten - bei Sync-Fehlern zuerst
+  dort nachsehen, die inoffiziellen APIs koennen sich jederzeit aendern.
+- Schlafdaten-Sync (`wellness_client.sync_sleep()`) braucht einen mobilen Login, der laut
+  coros-mcp-Doku das bestehende COROS-Handy-App-Login trennen kann - deshalb in der UI
+  bewusst als separate, gewarnte Aktion (siehe `pages/3_Coros_Import.py`).
 - Semantic-Scholar-API rate-limitet unauthenticated Requests staerker als die anderen drei
   Literatur-Quellen — 429-Fehler werden geloggt, aber nicht blockierend behandelt.

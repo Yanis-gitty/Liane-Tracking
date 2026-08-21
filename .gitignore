@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .env
+.claude/
 data/*.db
 data/*.log
 data/screenshots/

@@ -1,20 +1,21 @@
 """COROS-Training-Hub-Anbindung ueber das inoffizielle corosexport-Paket (COROS hat kein
-oeffentliches API - siehe https://github.com/rbettermann/corosexport). UNGETESTET gegen
-einen echten COROS-Account: Klassen-/Methodennamen stammen aus der corosexport-Doku, nicht
-aus einem eigenen Testlauf - bei Login-/Sync-Fehlern zuerst pruefen, ob sich die (inoffizielle,
-jederzeit aenderbare) corosexport-API seit dem Schreiben dieses Moduls geaendert hat.
+oeffentliches API - siehe https://github.com/rbettermann/corosexport). Import-Pfade und
+Funktionssignaturen wurden gegen die tatsaechlich installierte Bibliothek verifiziert
+(pip install corosexport, inspect.signature) - nicht nur aus der Doku uebernommen, siehe
+Commit-Historie. Trotzdem: inoffiziell, kann sich jederzeit aendern.
 
 Anders als Garmin/garth cached corosexport (Stand jetzt) keinen Session-Token dauerhaft auf
 der Platte - Login ist einmal pro Streamlit-Prozess noetig, nicht ueber Neustarts hinweg
 gecacht wie beim frueheren Garmin-Connect-Client.
 
-trainingeu.coros.com (EU-Region) ist bei corosexport der Default - fuer die meisten
-europaeischen COROS-Accounts sollte region="eu" (Standardwert) passen.
+CorosClient hat KEIN region-Argument, nur base_url (Default: https://teameuapi.coros.com,
+passt fuer die meisten europaeischen COROS-Accounts inkl. trainingeu.coros.com).
 """
 
 from pathlib import Path
 
-from corosexport import BackupManager, CorosClient
+from corosexport.backup import BackupManager
+from corosexport.client import CorosClient
 from corosexport.models import ExportFormat
 
 from tracking.garmin import fit_import, store
@@ -26,12 +27,14 @@ def is_connected() -> bool:
     return _client is not None
 
 
-def login(email: str, password: str, region: str = "eu") -> None:
+def login(email: str, password: str, base_url: str | None = None) -> None:
     """Interaktiver Login (z.B. aus einem Streamlit-Formular). Passwort wird nur fuer
     diesen Aufruf verwendet, nicht gespeichert - siehe Modul-Docstring zum fehlenden
-    Token-Cache (im Unterschied zum frueheren Garmin-Client)."""
+    Token-Cache (im Unterschied zum frueheren Garmin-Client). base_url=None nutzt
+    corosexports EU-Default."""
     global _client
-    client = CorosClient(email=email, password=password, region=region)
+    kwargs = {"base_url": base_url} if base_url else {}
+    client = CorosClient(email=email, password=password, **kwargs)
     client.authenticate()
     _client = client
 

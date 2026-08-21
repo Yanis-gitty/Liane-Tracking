@@ -6,5 +6,8 @@ plotly>=5.24
 pandas>=2.2
 fitparse>=1.2
 corosexport>=0.1
+# Kein PyPI-Release - Git-Install noetig. Deckt Ruhepuls/HRV/Schlaf ab (siehe
+# src/tracking/coros/wellness_client.py), unabhaengig von corosexport (Aktivitaeten).
+coros-mcp @ git+https://github.com/cygnusb/coros-mcp.git
 rapidfuzz>=3.9
 psycopg2-binary>=2.9

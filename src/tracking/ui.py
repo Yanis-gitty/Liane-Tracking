@@ -12,7 +12,7 @@ import streamlit as st
 
 ASSETS_DIR = Path(__file__).resolve().parents[2] / "assets"
 
-CARD_BG = "#151a24"
+CARD_BG = "#241a33"
 CARD_BORDER = "rgba(255,255,255,0.06)"
 
 

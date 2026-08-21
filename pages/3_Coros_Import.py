@@ -8,24 +8,28 @@ import tempfile
 import streamlit as st
 
 from tracking.config import DATA_DIR
-from tracking.coros import connect_client
-from tracking.garmin import fit_import, store
+from tracking.coros import connect_client, wellness_client
+from tracking.garmin import daily_metrics_store, fit_import, store
 
 st.set_page_config(page_title="COROS Import", page_icon="⌚", layout="wide")
 st.title("COROS Import")
 
 store.init_db()
+daily_metrics_store.init_db()
 
 COROS_BACKUP_DIR = DATA_DIR / "coros_backup"
 
-tab_sync, tab_fit = st.tabs(["COROS Training Hub Sync", ".FIT-Datei-Upload"])
+tab_sync, tab_wellness, tab_fit = st.tabs(
+    ["COROS Training Hub Sync", "Ruhepuls / HRV / Schlaf", ".FIT-Datei-Upload"]
+)
 
 with tab_sync:
     st.caption("Nutzt das inoffizielle corosexport-Paket (COROS hat kein oeffentliches API) - "
                "ungetestet gegen einen echten Account, bei Fehlern bitte melden. Anders als beim "
                "frueheren Garmin-Client wird kein Session-Token dauerhaft gecacht: Login ist "
-               "einmal pro App-Neustart noetig. Tägliche Wellness-Werte (Ruhepuls/Schlaf) liefert "
-               "COROS hierueber nicht - dafuer bitte die manuelle Eingabe im Training Log nutzen.")
+               "einmal pro App-Neustart noetig. Ruhepuls/HRV/Schlaf gibt es im Tab "
+               "'Ruhepuls / HRV / Schlaf' (separater Login, separate Bibliothek) - alternativ "
+               "weiterhin die manuelle Eingabe im Training Log.")
 
     connected = connect_client.is_connected()
 
@@ -34,7 +38,11 @@ with tab_sync:
         with st.form("coros_login_form"):
             email = st.text_input("COROS-Email")
             password = st.text_input("COROS-Passwort", type="password")
-            region = st.selectbox("Region", ["eu", "us"], index=0)
+            with st.expander("Erweitert"):
+                base_url = st.text_input(
+                    "Basis-URL (nur aendern, falls der Standard nicht passt)",
+                    value="", placeholder="https://teameuapi.coros.com (Default)",
+                )
             submitted = st.form_submit_button("Verbinden")
         if submitted:
             if not email or not password:
@@ -42,7 +50,7 @@ with tab_sync:
             else:
                 try:
                     with st.spinner("Verbinde mit COROS Training Hub..."):
-                        connect_client.login(email, password, region=region)
+                        connect_client.login(email, password, base_url=base_url or None)
                     st.success("Verbunden!")
                     st.rerun()
                 except Exception as exc:
@@ -59,6 +67,74 @@ with tab_sync:
                     imported, failed = connect_client.sync_new_activities(COROS_BACKUP_DIR)
                 st.success(f"{imported} Aktivitaet(en) importiert, {failed} fehlgeschlagen. "
                            f"Gesamt in der DB: {store.count()}")
+            except Exception as exc:
+                st.error(f"Sync fehlgeschlagen: {exc}")
+
+with tab_wellness:
+    st.caption("Nutzt das inoffizielle coros-mcp-Paket (separat vom Aktivitaeten-Sync oben, "
+               "eigener Login gegen denselben Account) - ebenfalls ungetestet gegen einen echten "
+               "Account.")
+
+    st.subheader("Ruhepuls / HRV / Trainingslast")
+    st.caption("Web-Login, laut Doku ohne bekanntes Nebenwirkungsrisiko.")
+    if not wellness_client.is_web_connected():
+        with st.form("coros_wellness_login_form"):
+            w_email = st.text_input("COROS-Email", key="wellness_email")
+            w_password = st.text_input("COROS-Passwort", type="password", key="wellness_password")
+            w_region = st.selectbox("Region", ["eu", "us"], index=0, key="wellness_region")
+            w_submitted = st.form_submit_button("Verbinden")
+        if w_submitted:
+            if not w_email or not w_password:
+                st.error("Email und Passwort werden benoetigt.")
+            else:
+                try:
+                    with st.spinner("Verbinde..."):
+                        wellness_client.login_web(w_email, w_password, region=w_region)
+                    st.success("Verbunden!")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Login fehlgeschlagen: {exc}")
+    else:
+        st.success("✅ Verbunden (Web-API)")
+        days_back_rhr = st.slider("Zeitraum (Tage)", 7, 90, 30, key="rhr_days_back")
+        if st.button("Ruhepuls/HRV synchronisieren"):
+            try:
+                with st.spinner("Lade Ruhepuls/HRV..."):
+                    saved = wellness_client.sync_daily_records(days_back_rhr)
+                st.success(f"{saved} Tag(e) synchronisiert.")
+            except Exception as exc:
+                st.error(f"Sync fehlgeschlagen: {exc}")
+
+    st.divider()
+    st.subheader("Schlafdaten")
+    st.warning("⚠️ Laut coros-mcp-Doku kann der erste Schlafdaten-Abruf das bestehende "
+               "COROS-Handy-App-Login trennen (separater 'mobiler' Login, unabhaengig vom "
+               "Web-Login oben). Nur auf ausdruecklichen Wunsch nutzen.")
+    if not wellness_client.is_mobile_connected():
+        with st.form("coros_sleep_login_form"):
+            s_email = st.text_input("COROS-Email", key="sleep_email")
+            s_password = st.text_input("COROS-Passwort", type="password", key="sleep_password")
+            s_region = st.selectbox("Region", ["eu", "us"], index=0, key="sleep_region")
+            s_submitted = st.form_submit_button("Mobilen Login fuer Schlafdaten starten")
+        if s_submitted:
+            if not s_email or not s_password:
+                st.error("Email und Passwort werden benoetigt.")
+            else:
+                try:
+                    with st.spinner("Verbinde (mobil)..."):
+                        wellness_client.login_for_sleep(s_email, s_password, region=s_region)
+                    st.success("Verbunden!")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Login fehlgeschlagen: {exc}")
+    else:
+        st.success("✅ Verbunden (mobile API)")
+        days_back_sleep = st.slider("Zeitraum (Tage)", 7, 90, 30, key="sleep_days_back")
+        if st.button("Schlafdaten synchronisieren"):
+            try:
+                with st.spinner("Lade Schlafdaten..."):
+                    saved = wellness_client.sync_sleep(days_back_sleep)
+                st.success(f"{saved} Nacht/Naechte synchronisiert.")
             except Exception as exc:
                 st.error(f"Sync fehlgeschlagen: {exc}")
 

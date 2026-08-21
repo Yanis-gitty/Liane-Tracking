@@ -117,12 +117,21 @@ das Formular nutzt die Zugangsdaten nur fuer den einmaligen Login-Aufruf und spe
 nirgends. Anders als der fruehere Garmin/garth-Client cached `corosexport` (Stand jetzt) keinen
 Session-Token dauerhaft - Login ist einmal pro App-Neustart noetig. Der Sync laedt neue
 Aktivitaeten als .FIT herunter (inkrementell) und importiert sie ueber denselben Store wie der
-manuelle .FIT-Upload-Tab. **Ungetestet gegen einen echten COROS-Account** - `corosexport` ist
-ein inoffizielles, jederzeit aenderbares Paket (kein oeffentliches COROS-API), siehe
-`src/tracking/coros/connect_client.py`. Taegliche Wellness-Werte (Ruhepuls/Schlaf) liefert COROS
-hierueber nicht - dafuer die manuellen Felder im Training Log nutzen.
+manuelle .FIT-Upload-Tab. `corosexport` ist ein inoffizielles, jederzeit aenderbares Paket
+(kein oeffentliches COROS-API), siehe `src/tracking/coros/connect_client.py`. Import-Pfade/
+Signaturen wurden gegen die installierte Bibliothek verifiziert und der Login erreicht
+nachweislich den echten COROS-Server (Auth-Fehler bei Falsch-Login korrekt erkannt) - der
+volle Datenfluss mit echten Zugangsdaten ist aber ungetestet.
 Die Trainingsintensitaetsverteilung auf dem Analyse Dashboard aggregiert automatisch alle
 gespeicherten Aktivitaeten im gewaehlten Zeitraum (Default 28 Tage).
+
+Taegliche Wellness-Werte (Ruhepuls/HRV/Schlaf) laufen ueber eine zweite, unabhaengige
+inoffizielle Bibliothek (`coros-mcp`, git-only-Dependency, siehe
+`src/tracking/coros/wellness_client.py`, Tab "Ruhepuls / HRV / Schlaf" auf der COROS-Import-
+Seite) - eigener Login gegen denselben Account. Ruhepuls/HRV brauchen nur den normalen
+Web-Login; Schlafdaten brauchen einen zusaetzlichen mobilen Login, der laut coros-mcp-Doku
+das bestehende COROS-Handy-App-Login trennen kann - deshalb in der UI bewusst als separate,
+gewarnte Aktion. Alternativ weiterhin die manuellen Felder im Training Log nutzen.
 
 ## Deployment (Streamlit Community Cloud)
 
