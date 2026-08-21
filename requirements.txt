@@ -1,0 +1,10 @@
+requests>=2.31
+python-dotenv>=1.0
+streamlit==1.61.0  # exakt gepinnt: st.dialog-Rerun-Verhalten und st.pills wurden gegen diese Version getestet
+starlette==0.47.2  # streamlit's bundled GZip middleware wrapper breaks on starlette>=1.0 (missing thread_minimum_size kwarg) -> every browser request 500s
+plotly>=5.24
+pandas>=2.2
+fitparse>=1.2
+corosexport>=0.1
+rapidfuzz>=3.9
+psycopg2-binary>=2.9

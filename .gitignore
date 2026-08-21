@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/*.db
+data/*.log
+data/screenshots/
+data/coros_backup/
+.streamlit/secrets.toml
+
+# Portable Git-Installation + Installer, die versehentlich in den Projektordner
+# extrahiert/heruntergeladen wurden (nicht Teil des Projekts).
+/Git/
+*.exe
+
+# Vorbestehendes, projektfremdes Verzeichnis im Ordner (unklarer Ursprung, kein Projektcode).
+/Python 3.14/
