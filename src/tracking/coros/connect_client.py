@@ -231,7 +231,14 @@ def sync_new_activities(
                 imported += 1
             except Exception as exc:  # noqa: BLE001 - eine fehlgeschlagene Aktivitaet soll den Rest nicht stoppen
                 failed += 1
-                fit_path.unlink(missing_ok=True)  # keine kaputte/leere Datei stehen lassen
+                try:
+                    # Windows kann die Datei kurz sperren (z.B. fitparse haelt bei einem
+                    # Parse-Fehler den Handle noch, oder Defender scannt sie gerade) -
+                    # ein fehlgeschlagenes Aufraeumen darf den restlichen Sync nicht
+                    # abreissen, siehe Modul-Commit-Historie (WinError 32).
+                    fit_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
                 errors.append(SyncError(
                     activity_id=act.activity_id,
                     name=act.name,
@@ -241,7 +248,10 @@ def sync_new_activities(
                     error_message=str(exc)[:300],
                 ))
 
-    (backup_dir / "sync_errors.json").write_text(
-        json.dumps([asdict(e) for e in errors], indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    try:
+        (backup_dir / "sync_errors.json").write_text(
+            json.dumps([asdict(e) for e in errors], indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+    except OSError:
+        pass  # Log-Datei ist nur eine Nachanalyse-Hilfe, darf das erfolgreiche Sync-Ergebnis nicht gefaehrden
     return imported, failed, errors
