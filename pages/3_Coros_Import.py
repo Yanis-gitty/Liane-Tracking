@@ -71,11 +71,34 @@ with tab_sync:
                 status.caption(f"{i}/{total}: {name}")
 
             try:
-                imported, failed = connect_client.sync_new_activities(
+                imported, failed, errors = connect_client.sync_new_activities(
                     COROS_BACKUP_DIR, limit=sync_limit, on_progress=_on_progress
                 )
-                st.success(f"{imported} Aktivitaet(en) importiert, {failed} fehlgeschlagen. "
-                           f"Gesamt in der DB: {store.count()}")
+                if failed:
+                    st.warning(f"{imported} Aktivitaet(en) importiert, {failed} fehlgeschlagen. "
+                               f"Gesamt in der DB: {store.count()}")
+                else:
+                    st.success(f"{imported} Aktivitaet(en) importiert, {failed} fehlgeschlagen. "
+                               f"Gesamt in der DB: {store.count()}")
+
+                if errors:
+                    from collections import Counter
+                    by_type = Counter(e.error_type for e in errors)
+                    by_sport = Counter(e.raw_sport_type for e in errors)
+                    st.caption(
+                        "Fehler nach Typ: " + ", ".join(f"{k} ({v})" for k, v in by_type.most_common())
+                    )
+                    st.caption(
+                        "Fehler nach rohem COROS-sportType-Code: "
+                        + ", ".join(f"{k} ({v})" for k, v in by_sport.most_common())
+                    )
+                    with st.expander(f"Alle {len(errors)} Fehler im Detail"):
+                        st.dataframe(
+                            [{"Aktivitaet": e.name, "Datum": e.start_time[:10], "sportType": e.raw_sport_type,
+                              "Fehlertyp": e.error_type, "Meldung": e.error_message} for e in errors],
+                            width="stretch",
+                        )
+                    st.caption(f"Vollstaendiges Log auch unter `{COROS_BACKUP_DIR / 'sync_errors.json'}`.")
             except Exception as exc:
                 st.error(f"Sync fehlgeschlagen: {exc}")
 
