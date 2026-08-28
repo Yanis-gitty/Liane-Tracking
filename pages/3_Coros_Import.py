@@ -61,10 +61,19 @@ with tab_sync:
             connect_client.disconnect()
             st.rerun()
 
-        if st.button("Neue Aktivitaeten synchronisieren"):
+        sync_limit = st.slider("Anzahl letzter Aktivitaeten", 10, 200, 100, step=10)
+        if st.button("Aktivitaeten synchronisieren"):
+            progress_bar = st.progress(0.0)
+            status = st.empty()
+
+            def _on_progress(i: int, total: int, name: str) -> None:
+                progress_bar.progress(i / total if total else 1.0)
+                status.caption(f"{i}/{total}: {name}")
+
             try:
-                with st.spinner("Lade neue Aktivitaeten von COROS Training Hub..."):
-                    imported, failed = connect_client.sync_new_activities(COROS_BACKUP_DIR)
+                imported, failed = connect_client.sync_new_activities(
+                    COROS_BACKUP_DIR, limit=sync_limit, on_progress=_on_progress
+                )
                 st.success(f"{imported} Aktivitaet(en) importiert, {failed} fehlgeschlagen. "
                            f"Gesamt in der DB: {store.count()}")
             except Exception as exc:
