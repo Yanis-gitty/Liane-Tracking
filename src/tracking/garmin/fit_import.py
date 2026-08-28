@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fitparse import FitFile
 
+from tracking.garmin import fitparse_compat  # noqa: F401 - Import patcht fitparse beim Laden, siehe Modul-Docstring dort
 from tracking.garmin.models import Activity, HRSample, Lap
 
 _SEMICIRCLE_TO_DEGREES = 180 / (2 ** 31)
