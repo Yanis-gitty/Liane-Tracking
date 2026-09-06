@@ -252,6 +252,8 @@ pg = st.navigation([
             url_path="Analyse_Dashboard"),
     st.Page("pages/5_Kalender.py", title="Kalender", icon="📅",
             url_path="Kalender"),
+    st.Page("pages/6_Kraft.py", title="Kraft", icon="💪",
+            url_path="Kraft"),
 ])
 
 with st.sidebar:
